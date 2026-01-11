@@ -80,8 +80,8 @@ O Data Warehouse foi modelado em Star Schema para facilitar análises de BI:
 - [x] Ingestão e Processamento Batch (Spark)
 - [x] Modelagem Dimensional (Star Schema)
 - [x] Enriquecimento de Dados (Geolocalização)
+- [x] Dashboards no Power BI 
 ##### Em Breve
-- [ ] Dashboards no Metabase 
 - [ ] Testes de Qualidade de Dados (Great Expectations)
 - [ ] Orquestração com Apache Airflow
 
