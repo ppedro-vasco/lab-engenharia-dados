@@ -85,4 +85,7 @@ O Data Warehouse foi modelado em Star Schema para facilitar análises de BI:
 - [ ] Testes de Qualidade de Dados (Great Expectations)
 - [ ] Orquestração com Apache Airflow
 
+##### Dashboard
+![Visão Geral do Dashboard](//dashboard/img/Dashboard-Analítico-de-Logística-e-Vendas-Power-BI.gif)
+
 ##### Desenvolvido por Pedro Vasconcelos [ppedro-vasco] como parte de um laboratório prático de Engenharia de Dados.
