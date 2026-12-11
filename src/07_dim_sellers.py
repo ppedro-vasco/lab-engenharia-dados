@@ -52,7 +52,7 @@ def process_sellers(spark):
 
     # --- 4. Salvando ---
     print(f"--> 4. Salvando Parquet (Silver)...")
-    path_silver = f"s3a.//{BUCKET_SILVER}/sellers"
+    path_silver = f"s3a://{BUCKET_SILVER}/sellers"
     df_final.write.mode("overwrite").parquet(path_silver)
 
     print("--> 5. Persistindo no Postgres (Gold - dim_sellers)...")
