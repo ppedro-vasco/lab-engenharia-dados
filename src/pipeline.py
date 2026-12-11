@@ -10,7 +10,8 @@ STEPS = [
     {"name": "Customers (Dimensão)", "script": "src/04_dim_customers.py"},
     {"name": "Products (Dimensão)", "script": "src/05_dim_products.py"},
     {"name": "Items (Gold - Fato)", "script": "src/06_fact_items.py"},
-    {"name": "Sellers (Dimensão)", "script": "src/07_dim_sellers.py"} # <--- Verifique esta linha
+    {"name": "Sellers (Dimensão)", "script": "src/07_dim_sellers.py"},
+    {"name": "Qualidade", "script": "src/08_quality.py"}
 ]
 
 def run_step(step_name, script_path):

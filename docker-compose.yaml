@@ -1,5 +1,3 @@
-version: '3'
-
 services:
   # --- Data Warehouse (PostgreSQL) ---
   postgres:
@@ -10,7 +8,7 @@ services:
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: warehouse
     ports:
-      - "5433:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -18,7 +16,8 @@ services:
 
   # --- Data Lake (MinIO - S3 Compatible) ---
   minio:
-    image: minio/minio
+    image: cgr.dev/chainguard/minio:latest # a imagem minio/minio deixou de ser distribuída
+    user: "0"
     container_name: datalake_minio
     command: server /data --console-address ":9001"
     environment:

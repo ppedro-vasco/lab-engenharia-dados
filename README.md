@@ -1,6 +1,6 @@
 # 🇧🇷 Olist End-to-End Data Pipeline
 
-![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-yellow)
+[![testes](https://github.com/ppedro-vasco/lab-engenharia-dados/actions/workflows/tests.yml/badge.svg)](https://github.com/ppedro-vasco/lab-engenharia-dados/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 ![Spark](https://img.shields.io/badge/Apache_Spark-PySpark-E25A1C)
@@ -40,8 +40,11 @@ graph LR
 | 5. `dim_products` | `05_dim_products.py` | Produtos e categoria; sem categoria vira "outros" |
 | 6. `fact_items` | `06_fact_items.py` | Itens vendidos, preço e frete |
 | 7. `dim_sellers` | `07_dim_sellers.py` | Cruza vendedores com a latitude e longitude média do CEP |
+| 8. Qualidade | `08_quality.py` | Confere chaves únicas, referências entre fatos e dimensões, tabelas vazias e preços negativos. Reprovou, o pipeline termina com erro |
 
-Todas as tabelas são recriadas a cada execução (carga completa).
+Todas as tabelas são recriadas a cada execução (carga completa), então rodar de novo não duplica dados.
+
+As regras ficam em `src/transforms.py`, separadas da leitura e da gravação.
 
 ### 🚀 Como Executar
 #### Pré-requisitos
@@ -66,13 +69,10 @@ docker compose up -d
 ```
 O PostgreSQL fica em `localhost:5433` e o console do MinIO em `localhost:9001`.
 
-> Se o download da imagem `minio/minio` falhar com `pull access denied`, crie um `docker-compose.override.yaml` com uma imagem alternativa:
-> ```yaml
-> services:
->   minio:
->     image: cgr.dev/chainguard/minio:latest
->     user: "0"
-> ```
+Se a porta 5433 já estiver em uso, escolha outra antes de subir e de rodar o pipeline:
+```bash
+export POSTGRES_PORT=5543
+```
 
 #### Prepare o ambiente Python:
 ```bash
@@ -88,6 +88,13 @@ Na primeira execução o Spark baixa os conectores de S3 e PostgreSQL, o que lev
 
 As credenciais fixas no código e no Compose (`admin`, `minioadmin`) servem só para o laboratório local.
 
+#### Testes
+```bash
+pip install pytest
+python -m pytest tests
+```
+Usam um Spark local, sem MinIO nem PostgreSQL, e rodam no GitHub Actions a cada push.
+
 ### 📊 Modelagem de Dados (Gold)
 O Data Warehouse tem tabelas de fatos e dimensões para as análises de BI:
 
@@ -101,19 +108,20 @@ O Data Warehouse tem tabelas de fatos e dimensões para as análises de BI:
 - `dim_sellers`: vendedores com latitude e longitude.
 
 ### ⚠️ Limitações
-- Sem testes automatizados nem checagem de qualidade dos dados.
-- Alguns scripts apenas imprimem o erro de leitura ou gravação e terminam como sucesso, então o `pipeline.py` não para nesses casos. Vale conferir o log.
+- Carga completa a cada execução; não há carga incremental.
+- A checagem de qualidade roda depois da gravação: ela avisa e interrompe, mas as tabelas já foram substituídas.
 - Sem chaves primárias ou estrangeiras no PostgreSQL.
 
 ### 📈 Próximos Passos (Roadmap)
 - [x] Ingestão e Processamento Batch (Spark)
 - [x] Modelagem Dimensional (Star Schema)
 - [x] Enriquecimento de Dados (Geolocalização)
-- [x] Dashboards no Power BI 
+- [x] Dashboards no Power BI
+- [x] Testes automatizados e checagem de qualidade
+- [x] Pipeline para quando uma etapa falha
 ##### Em Breve
-- [ ] Testes de Qualidade de Dados (Great Expectations)
+- [ ] Chaves primárias e estrangeiras no PostgreSQL
 - [ ] Orquestração com Apache Airflow
-- [ ] Fazer o pipeline falhar quando uma etapa falhar
 
 ##### Dashboard
 ![Visão Geral do Dashboard](./dashboard/img/Dashboard-Analítico-de-Logística-e-Vendas-Power-BI.gif)

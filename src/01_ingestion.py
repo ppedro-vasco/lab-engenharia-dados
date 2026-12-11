@@ -6,6 +6,10 @@ from utils import MINIO_ENDPOINT, ACCESS_KEY, SECRET_KEY, BUCKET_RAW, BUCKET_SIL
 
 # --- Configurações ---
 LOCAL_DATA_FOLDER = "./data/raw"
+REQUIRED_FILES = [
+    f"olist_{name}_dataset.csv"
+    for name in ("orders", "order_items", "customers", "products", "sellers", "geolocation")
+]
 
 # Configuração de Logs
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -21,27 +25,20 @@ def create_bucket_if_not_exists(s3_client, bucket_name):
 
 def upload_files(s3_client, bucket_name, local_folder):
     """Percorre a pasta local e sobe arquivos .csv para o MinIO."""
-    if not os.path.exists(local_folder):
-        logging.error(f"Pasta {local_folder} não encontrada!")
-        return
+    missing = [f for f in REQUIRED_FILES if not os.path.isfile(os.path.join(local_folder, f))]
+    if missing:
+        raise FileNotFoundError(f"Faltam arquivos em {local_folder}: {', '.join(missing)}")
 
     files = [f for f in os.listdir(local_folder) if f.endswith('.csv')]
     
-    if not files:
-        logging.warning("Nenhum arquivo CSV encontrado para upload.")
-        return
-
     logging.info(f"Encontrados {len(files)} arquivos. Iniciando upload...")
 
     for file_name in files:
         local_path = os.path.join(local_folder, file_name)
         s3_path = f"olist/{file_name}"
 
-        try:
-            logging.info(f"Enviando: {file_name} -> s3://{bucket_name}/{s3_path}")
-            s3_client.upload_file(local_path, bucket_name, s3_path)
-        except Exception as e:
-            logging.error(f"Erro ao enviar {file_name}: {e}")
+        logging.info(f"Enviando: {file_name} -> s3://{bucket_name}/{s3_path}")
+        s3_client.upload_file(local_path, bucket_name, s3_path)
 
     logging.info("Processo finalizado!")
 
