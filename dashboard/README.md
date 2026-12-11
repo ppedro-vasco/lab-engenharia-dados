@@ -1,6 +1,6 @@
 # 🇧🇷 Olist End-to-End Data Pipeline
 
-![Status](https://img.shields.io/badge/Status-Concluido-breen)
+![Status](https://img.shields.io/badge/Status-Concluido-green)
 ![Power BI](https://img.shields.io/badge/Power_BI-Power_BI_Data_Analyst_Associate-FEB800)
 
 ### 📊 Dashboard Estratégico de E-commerce

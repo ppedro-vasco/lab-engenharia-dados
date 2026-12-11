@@ -16,65 +16,94 @@ O projeto segue a arquitetura **Medalhão (Multi-hop)** dentro de um ambiente co
 
 ```mermaid
 graph LR
-    A[Arquivos CSV] -->|Ingestion Script| B[(MinIO - Raw)]
-    B -->|Spark - Cleaning| C[(MinIO - Silver)]
-    C -->|Spark - Business Rules| D[(Postgres - Gold)]
-    D -->|SQL/Analytics| E[Data Warehouse]
+    A[CSVs da Olist<br/>data/raw] -->|boto3| B[(MinIO<br/>landing-zone)]
+    B -->|PySpark: tipos, seleção e joins| C[(MinIO<br/>processing-zone<br/>Parquet)]
+    C --> D[(PostgreSQL<br/>fatos e dimensões)]
+    D --> E[Dashboard Power BI]
 ```
 ### 🛠️ Tech Stack
-- Linguagem: Python 3.12
-- Processamento: Apache Spark (PySpark)
-- Armazenamento (Data Lake): MinIO (S3 Compatible) - Buckets: landing-zone, processing-zone
-- Armazenamento (Data Warehouse): PostgreSQL
-- Infraestrutura: Docker & Docker Compose
-- Orquestração: Python Scripts (Pipeline sequencial)
+- Linguagem: Python (testado com 3.12)
+- Processamento: Apache Spark (PySpark 3.5)
+- Armazenamento (Data Lake): MinIO (compatível com S3), buckets `landing-zone` e `processing-zone`
+- Armazenamento (Data Warehouse): PostgreSQL 15
+- Visualização: Power BI
+- Infraestrutura: Docker e Docker Compose
+- Orquestração: `src/pipeline.py`, que executa os scripts em sequência
 
 ### 🔄 Fluxo de Dados (Pipeline)
-- Ingestion (Raw): Upload dos dados brutos (.csv) para o Object Storage simulando um Data Lake (S3).
-- Silver Layer: Leitura dos dados brutos, limpeza de tipos de dados (casting de datas), remoção de duplicatas e salvamento em formato colunar otimizado (Parquet).
-- Gold Layer (Star Schema):
-- Modelagem dimensional (Fatos e Dimensões).
-- Criação de KPIs (Ex: Cálculo de Delivery Delay).
-- Enriquecimento: Join entre Vendedores e Geolocalização (Lat/Long) para análises espaciais.
-- Carga final no Banco Relacional (Postgres).
+| Etapa | Script | O que faz |
+| --- | --- | --- |
+| 1. Ingestão | `01_ingestion.py` | Envia os CSVs de `data/raw` para o bucket `landing-zone` |
+| 2. Pedidos (Silver) | `02_transform_silver.py` | Converte a data da compra e grava em Parquet |
+| 3. `fact_orders` | `03_gold_layer.py` | Calcula `delivery_delay_days` (entrega real menos estimada; positivo é atraso) |
+| 4. `dim_customers` | `04_dim_customers.py` | Seleciona e renomeia colunas de clientes |
+| 5. `dim_products` | `05_dim_products.py` | Produtos e categoria; sem categoria vira "outros" |
+| 6. `fact_items` | `06_fact_items.py` | Itens vendidos, preço e frete |
+| 7. `dim_sellers` | `07_dim_sellers.py` | Cruza vendedores com a latitude e longitude média do CEP |
+
+Todas as tabelas são recriadas a cada execução (carga completa).
 
 ### 🚀 Como Executar
 #### Pré-requisitos
-- Docker e Docker Compose instalados.
-- Python 3.10+ (Recomendado uso de venv).
+- Docker e Docker Compose
+- Python 3.10 a 3.12
+- Java 17 (exigido pelo Spark)
+- Linux, macOS ou WSL
+- O dataset público [Brazilian E-Commerce da Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (não está no repositório)
 
 ### Passo a Passo
 #### Clone o repositório:
-```
-git clone [https://github.com/SEU_USUARIO/lab-engenharia-dados.git](https://github.com/SEU_USUARIO/lab-engenharia-dados.git)
+```bash
+git clone https://github.com/ppedro-vasco/lab-engenharia-dados.git
 cd lab-engenharia-dados
 ```
+#### Coloque os CSVs em `data/raw/`
+São usados os arquivos de pedidos, itens, clientes, produtos, vendedores e geolocalização (`olist_*_dataset.csv`).
+
 #### Suba a infraestrutura:
+```bash
+docker compose up -d
 ```
-docker-compose up -d
-```
+O PostgreSQL fica em `localhost:5433` e o console do MinIO em `localhost:9001`.
+
+> Se o download da imagem `minio/minio` falhar com `pull access denied`, crie um `docker-compose.override.yaml` com uma imagem alternativa:
+> ```yaml
+> services:
+>   minio:
+>     image: cgr.dev/chainguard/minio:latest
+>     user: "0"
+> ```
+
 #### Prepare o ambiente Python:
-```
+```bash
 python -m venv .venv
-source .venv/bin/activate  # Linux/Mac
-# .venv\Scripts\activate   # Windows
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
-#### Execute o Pipeline:
-```
+#### Execute o Pipeline (a partir da raiz):
+```bash
 python src/pipeline.py
 ```
+Na primeira execução o Spark baixa os conectores de S3 e PostgreSQL, o que leva alguns minutos.
+
+As credenciais fixas no código e no Compose (`admin`, `minioadmin`) servem só para o laboratório local.
+
 ### 📊 Modelagem de Dados (Gold)
-O Data Warehouse foi modelado em Star Schema para facilitar análises de BI:
+O Data Warehouse tem tabelas de fatos e dimensões para as análises de BI:
 
 #### Fatos:
-- fact_orders: Pedidos, datas e métricas de atraso.
-- fact_items: Itens vendidos e valores monetários.
+- `fact_orders`: pedidos, datas e dias de atraso.
+- `fact_items`: itens vendidos, preço e frete.
 
 #### Dimensões:
-- dim_customers: Dados dos clientes.
-- dim_products: Dados dos produtos e categorias.
-- dim_sellers: Dados dos vendedores com geolocalização enriquecida.
+- `dim_customers`: dados dos clientes.
+- `dim_products`: produtos e categorias.
+- `dim_sellers`: vendedores com latitude e longitude.
+
+### ⚠️ Limitações
+- Sem testes automatizados nem checagem de qualidade dos dados.
+- Alguns scripts apenas imprimem o erro de leitura ou gravação e terminam como sucesso, então o `pipeline.py` não para nesses casos. Vale conferir o log.
+- Sem chaves primárias ou estrangeiras no PostgreSQL.
 
 ### 📈 Próximos Passos (Roadmap)
 - [x] Ingestão e Processamento Batch (Spark)
@@ -84,6 +113,7 @@ O Data Warehouse foi modelado em Star Schema para facilitar análises de BI:
 ##### Em Breve
 - [ ] Testes de Qualidade de Dados (Great Expectations)
 - [ ] Orquestração com Apache Airflow
+- [ ] Fazer o pipeline falhar quando uma etapa falhar
 
 ##### Dashboard
 ![Visão Geral do Dashboard](./dashboard/img/Dashboard-Analítico-de-Logística-e-Vendas-Power-BI.gif)
