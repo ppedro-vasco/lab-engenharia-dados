@@ -29,3 +29,6 @@ processing-zone/
 _SUCCESS
 *.crc
 *.parquet
+
+# Metadados do Windows
+*Zone.Identifier
